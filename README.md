@@ -1,0 +1,1 @@
+# COSIDetectors.jl
