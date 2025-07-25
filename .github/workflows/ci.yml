@@ -27,7 +27,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       JULIA_NUM_THREADS: ${{ matrix.threads }}
-    continue-on-error: ${{ matrix.version == 'pre' }}
     strategy:
       fail-fast: false
       matrix:
@@ -46,10 +45,6 @@ jobs:
             os: ubuntu-latest
             arch: x64
             threads: '1'
-          - version: pre
-            os: ubuntu-latest
-            arch: x64
-            threads: 4
           - version: '1'
             os: ubuntu-latest
             arch: x86
@@ -61,16 +56,9 @@ jobs:
           version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
       - uses: julia-actions/cache@v2
-      - name: Add LegendJuliaRegistry
-        run: julia -e 'using Pkg; Pkg.Registry.add("General"); Pkg.Registry.add(Pkg.RegistrySpec(url = "https://github.com/legend-exp/LegendJuliaRegistry"))'
-        shell: bash
       - uses: julia-actions/julia-buildpkg@v1
         env:
           PYTHON: 'Conda'
-      - name: Remove Geant4 on x86 and pre
-        run: julia --project="test" -e 'using Pkg; Pkg.resolve(); Pkg.rm("Geant4")'
-        shell: bash
-        if: matrix.arch == 'x86' || matrix.version == 'pre'
       - uses: julia-actions/julia-runtest@v1
         with:
           coverage: ${{ matrix.version == '1.10' && matrix.os == 'ubuntu-latest' && matrix.arch == 'x64' }}
