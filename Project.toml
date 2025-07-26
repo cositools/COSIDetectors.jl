@@ -5,6 +5,7 @@ version = "0.1.0"
 
 [deps]
 Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
+UnitfulParsableString = "06c00241-927a-4d5b-bb5e-6b5a2ada3567"
 
 [weakdeps]
 OrderedCollections = "bac558e1-5e72-5ebc-8fee-abe8a469f55d"
@@ -22,3 +23,4 @@ Plots = "1.23.6"
 RecipesBase = "1"
 SolidStateDetectors = "0.10.20"
 Unitful = "1.11"
+UnitfulParsableString = "0.1.6"

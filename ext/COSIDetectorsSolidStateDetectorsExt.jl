@@ -6,6 +6,7 @@ module COSIDetectorsSolidStateDetectorsExt
     using SolidStateDetectors
     using OrderedCollections
     using Unitful
+    using UnitfulParsableString
 
 
     function COSIDetectors.create_config_dict(c::COSISMEXDetector; dicttype = OrderedDict{String,Any})::dicttype
