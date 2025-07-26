@@ -8,7 +8,6 @@ using COSIDetectors
 # The values can be passed with units using the package `Unitful.jl`:
 
 using Unitful
-
 cosismex = COSISMEXDetector(
     # detector name
     "lbl_HP52358-1",
@@ -32,3 +31,12 @@ plot(cosismex)
 #md savefig("cosismex.pdf") # hide
 #md savefig("cosismex.svg"); nothing # hide
 #md # [![cosismex](cosismex.svg)](cosismex.pdf) 
+
+# `COSIDetectors.jl` also provides an interface to `SolidStateDetectors.jl` by creating config files from the information provided in `COSISmexDetector`:
+
+using SolidStateDetectors
+config_dict = create_config_dict(cosismex)
+sim = Simulation{Float32}(config_dict)
+plot(sim.detector, show_semiconductor = true, st = :samplesurface, n_samples = 40, markersize = 2, 
+    xunit = u"mm", yunit = u"mm", zunit = u"mm", legend = false, fmt = :png)
+xlims!(-45,45); ylims!(-45,45); zlims!(-45,45)
