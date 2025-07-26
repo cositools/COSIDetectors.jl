@@ -9,18 +9,18 @@ using COSIDetectors
 
 using Unitful
 cosismex = COSISMEXDetector(
-    # detector name
+    ## detector name
     "lbl_HP52358-1",
-    # detector deplation voltage
+    ## detector deplation voltage
     650u"V",
-    # detector bias voltage
+    ## detector bias voltage
     850u"V",
-    # detector height
+    ## detector height
     15.67u"mm",
-    # detector temperature
+    ## detector temperature
     83u"K"
-    # optionally pass the impurity density as additional last argument,
-    # if nothing is given: calculated automatically
+    ## optionally pass the impurity density as additional last argument,
+    ## if nothing is given: calculated automatically
 )
 
 # `COSIDetectors.jl` also provides plot recipes to display the strip geometry defined in the package:
