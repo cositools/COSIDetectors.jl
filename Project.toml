@@ -17,8 +17,8 @@ COSIDetectorsPlotsExt = ["Plots", "RecipesBase"]
 COSIDetectorsSolidStateDetectorsExt = ["SolidStateDetectors", "OrderedCollections"]
 
 [compat]
-OrderedCollections = "1"
-Plots = "1.38.3"
-RecipesBase = "1.1"
+OrderedCollections = "1.1"
+Plots = "1.23.6"
+RecipesBase = "1"
 SolidStateDetectors = "0.10.20"
 Unitful = "1.11"
