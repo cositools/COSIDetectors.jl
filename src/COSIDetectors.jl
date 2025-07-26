@@ -6,8 +6,8 @@ module COSIDetectors
     export estimate_impurity_density
     export output_name
 
-    function create_config_file end
-    export create_config_file
+    function create_config_dict end
+    export create_config_dict
 
     include("utils.jl")
     include("COSISMEXDetectors.jl")

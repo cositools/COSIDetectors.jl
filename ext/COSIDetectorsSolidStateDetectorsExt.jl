@@ -8,7 +8,7 @@ module COSIDetectorsSolidStateDetectorsExt
     using Unitful
 
 
-    function COSIDetectors.create_config_file(c::COSISMEXDetector; dicttype = OrderedDict{String,Any})::dicttype
+    function COSIDetectors.create_config_dict(c::COSISMEXDetector; dicttype = OrderedDict{String,Any})::dicttype
 
         strip_pitch = STRIP_PITCH # Strip pitch
         strip_width = strip_pitch*(7.)/(8.)
