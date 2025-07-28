@@ -40,3 +40,8 @@ sim = Simulation{Float32}(config_dict)
 plot(sim.detector, show_semiconductor = true, st = :samplesurface, n_samples = 40, markersize = 2, 
     xunit = u"mm", yunit = u"mm", zunit = u"mm", legend = false, fmt = :png)
 xlims!(-45,45); ylims!(-45,45); zlims!(-45,45)
+#jl savefig("cosismex3D.pdf") # hide
+#md savefig("cosismex3D.pdf") # hide
+#md savefig("cosismex3D.svg"); nothing # hide
+#md # [![cosismex3D](cosismex3D.svg)](cosismex3D.pdf) 
+
