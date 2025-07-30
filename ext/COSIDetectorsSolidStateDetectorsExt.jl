@@ -79,7 +79,7 @@ module COSIDetectorsSolidStateDetectorsExt
                     "temperature" => string(c.Temp),
                     "impurity_density" => dicttype(
                         "name" => "constant",
-                        "value" => string(c.impurity)
+                        "value" => string(-c.impurity)
                     ),
                     "charge_drift_model" => dicttype(
                         "include" => joinpath(dirname(pathof(SolidStateDetectors)), "..", "examples", "example_config_files", "ADLChargeDriftModel", "drift_velocity_config.yaml")
