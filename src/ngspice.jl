@@ -75,36 +75,31 @@ function calculate_keV(res::AbstractDict, n_strips::Int = 5; peak_detect::Bool =
 end
 
 
-const INPUT_NETLIST = """
-* multi_asic_channel
-XC0 input0 fast_out0 slow_out0 channel
-AI0 %i([input0]) src0
-.model src0 filesource(file="current0.pwl" amploffset=[0] amplscale=[1])
+# const INPUT_NETLIST = """
+# * multi_asic_channel
+# XC0 input0 fast_out0 slow_out0 channel
+# AI0 %i([input0]) src0
+# .model src0 filesource(file="current0.pwl" amploffset=[0] amplscale=[1])
 
-XC1 input1 fast_out1 slow_out1 channel
-AI1 %i([input1]) src1
-.model src1 filesource(file="current1.pwl" amploffset=[0] amplscale=[1])
+# XC1 input1 fast_out1 slow_out1 channel
+# AI1 %i([input1]) src1
+# .model src1 filesource(file="current1.pwl" amploffset=[0] amplscale=[1])
 
-XC2 input2 fast_out2 slow_out2 channel
-AI2 %i([input2]) src2
-.model src2 filesource(file="current2.pwl" amploffset=[0] amplscale=[1])
+# XC2 input2 fast_out2 slow_out2 channel
+# AI2 %i([input2]) src2
+# .model src2 filesource(file="current2.pwl" amploffset=[0] amplscale=[1])
 
-XC3 input3 fast_out3 slow_out3 channel
-AI3 %i([input3]) src3
-.model src3 filesource(file="current3.pwl" amploffset=[0] amplscale=[1])
+# XC3 input3 fast_out3 slow_out3 channel
+# AI3 %i([input3]) src3
+# .model src3 filesource(file="current3.pwl" amploffset=[0] amplscale=[1])
 
-XC4 input4 fast_out4 slow_out4 channel
-AI4 %i([input4]) src4
-.model src4 filesource(file="current4.pwl" amploffset=[0] amplscale=[1])
-"""
+# XC4 input4 fast_out4 slow_out4 channel
+# AI4 %i([input4]) src4
+# .model src4 filesource(file="current4.pwl" amploffset=[0] amplscale=[1])
+# """
 
 
 const CIRCUIT_NETLIST = """
-C01 input0 input1 15p
-C12 input1 input2 15p
-C23 input2 input3 15p
-C34 input3 input4 15p
-
 .subckt channel input fast_out slow_out
 XP1 input preamp_out PREAMP
 XFS preamp_out fast_out FAST_SHAPER
@@ -112,7 +107,9 @@ RL1 fast_out 0 10k
 XSS preamp_out slow_out SLOW_SHAPER
 RL2 slow_out 0 10k
 .ends
+"""
 
+const PREAMP_NETLIST = """
 .subckt PREAMP input output
 E1 N003 0 0 input 35000
 C4 output input 0.3p
@@ -122,7 +119,9 @@ E3 output 0 N004 0 1
 * R3 output input 1G
 R5 output 0 1k
 .ends
+"""
 
+const FAST_SHAPER_NETLIST = """
 .subckt FAST_SHAPER input output
 a1 input nnn asic_fast_shaper 
 .model asic_fast_shaper s_xfer(num_coeff=[1 0] den_coeff=[1 84205806.1938149 2.70681858934226e+15 3.23732093306659e+22])
@@ -130,7 +129,9 @@ a2 nnn output gain_block_fast
 .model gain_block_fast gain(gain=2.079785407725322e+16)
 RL output 0 10k
 .ends
+"""
 
+const SLOW_SHAPER_NETLIST = """
 .subckt SLOW_SHAPER input output
 a1 input nnn asic_slow_2us_shaper 
 .model asic_slow_2us_shaper s_xfer(num_coeff=[1 0] den_coeff=[1 6726615.70516333 20116802898676.0 3.29137116394819e+19 2.91100975233975e+25 1.1029932849034e+31])
@@ -138,9 +139,6 @@ a2 nnn output gain_block_slow
 .model gain_block_slow gain(gain=1.5538826304640864e+26)
 RL output 0 10k
 .ends
-
-.tran 2n 5u
-* less than 2n max timestep makes simulation slow. there's probably some dependence on the timestep in the PWL file
 """
 
 # # write to file
@@ -166,37 +164,61 @@ const OUTPUT_NETLIST = """
     set nopage
     print slow_out0 fast_out0 slow_out1 fast_out1 slow_out2 fast_out2 slow_out3 fast_out3 slow_out4 fast_out4
 .endc
-
-.end
 """
 
 
 function apply_electronics(data::Matrix{<:Unitful.Charge}, s::Int;
-        show_ngspice_warnings = false, write_to_file = false, dt = 1u"ns")
+        show_ngspice_warnings = false, write_to_file = false, dt = 1u"ns", strip_capacitance = "15p")
     
-    netlist = join(("* multi_asic_channel",(begin
-        inp = 2*i+s+1
-        pad = 100
-        charge = data[vcat(fill(1,pad), 1:end, fill(end,pad)),inp]
-        time = range(zero(dt), length = length(charge), step = dt)
-        current = gradient(charge, time) 
-        if write_to_file
-            # write to file and make sure ngspice reads is as input
-            DelimitedFiles.writedlm("current$(i).pwl", hcat(Unitful.ustrip.(u"s", time), Unitful.ustrip.(u"A", current)), ' ')
-            """
-            XC$(i) input$(i) fast_out$(i) slow_out$(i) channel
-            AI$(i) %i([input$(i)]) src$(i)
-            .model src$(i) filesource(file="current$(i).pwl" amploffset=[0] amplscale=[1])
-            """
-        else
-            # instead of writing this to a file -> pass it directly to ngspice using an IOBuffer
-            """
-            XC$(i) input$(i) fast_out$(i) slow_out$(i) channel
-            AI$(i) %i(input$(i)) src$(i)
-            .model src$(i) pwlts(x_array=[$(join(float.(Unitful.ustrip.(u"s", time)), " "))] y_array=[$(join(float.(Unitful.ustrip.(u"A", current)), " "))])
-            """
-        end
-    end for i in 0:4)..., CIRCUIT_NETLIST, OUTPUT_NETLIST), "\n")
+    netlist = join((
+        "* multi_asic_channel",
+
+        # Define input
+        (
+            begin
+                inp = 2*i+s+1
+                pad = 100
+                charge = data[vcat(fill(1,pad), 1:end, fill(end,pad)),inp]
+                time = range(zero(dt), length = length(charge), step = dt)
+                current = gradient(charge, time) 
+                if write_to_file
+                    # write to file and make sure ngspice reads is as input
+                    DelimitedFiles.writedlm("current$(i).pwl", hcat(Unitful.ustrip.(u"s", time), Unitful.ustrip.(u"A", current)), ' ')
+                    """
+                    XC$(i) input$(i) fast_out$(i) slow_out$(i) channel
+                    AI$(i) %i([input$(i)]) src$(i)
+                    .model src$(i) filesource(file="current$(i).pwl" amploffset=[0] amplscale=[1])
+                    """
+                else
+                    # instead of writing this to a file -> pass it directly to ngspice using an IOBuffer
+                    """
+                    XC$(i) input$(i) fast_out$(i) slow_out$(i) channel
+                    AI$(i) %i(input$(i)) src$(i)
+                    .model src$(i) pwlts(x_array=[$(join(float.(Unitful.ustrip.(u"s", time)), " "))] y_array=[$(join(float.(Unitful.ustrip.(u"A", current)), " "))])
+                    """
+                end
+            end 
+            for i in 0:4
+        )..., 
+
+        # Define capacitances between the strips
+        (
+            "C$(i)$(i+1) input$(i) input$(i+1) $(strip_capacitance)"
+            for i in 0:3
+        )...,
+
+        # Define the circuit
+        CIRCUIT_NETLIST,
+        PREAMP_NETLIST,
+        FAST_SHAPER_NETLIST,
+        SLOW_SHAPER_NETLIST,
+        ".tran 2n 4u",
+
+        # Print output to console
+        OUTPUT_NETLIST,
+        ".end"
+
+    ), "\n")
 
     # Run ngspice and print output to stdout, to be collected by this
     ngspice_warnings = IOBuffer()
