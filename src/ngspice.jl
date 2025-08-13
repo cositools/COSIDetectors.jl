@@ -32,14 +32,25 @@ end
 
 function get_timing(x::AbstractVector{TX}, y::AbstractVector{TY}; peak_detect=true, threshold::TY=0.01*oneunit(TY)) where {TX,TY}
     idx = findfirst(y .> threshold)
-    return if isnothing(idx)
+    return if isnothing(idx) || idx == 1 # if never or always above threshold
         NaN * oneunit(TX)
     elseif !peak_detect
         (x[idx-1] + (x[idx] - x[idx-1]) * threshold / (y[idx] - y[idx-1]))
     else
         d = diff(y)[idx:end]
-        idy = findfirst(d .< zero(eltype(d)))+1
-        (x[idx+idy-1] - (x[idx+idy] - x[idx+idy-1]) * d[idy-1] / (d[idy] - d[idy-1]))
+        idy = findfirst(d .< zero(eltype(d))) 
+        
+        # If it keeps on rising until the end: return the last time step
+        # (or should this be NaN to indicate that the maximum is not reached within the given time window ?)
+        isnothing(idy) && return x[end]
+
+        # If if falls right after reaching the threshold: return the time stamp when passing the threshold
+        idy == 1 && return x[idx]
+
+        # Otherwise interpolate to determine the timing
+        # NOTE: This result will determine the timing dt/2 too early to produce the exact same timing
+        #       as the python software in multichannel_asic_sim.py
+        x[idx+idy-2] - d[idy-1] * (x[idx+idy-1] - x[idx+idy-2])/(d[idy] - d[idy-1])
     end
 end
 
@@ -54,13 +65,13 @@ function get_maximum(y::AbstractVector{TY}; peak_detect=true, threshold::TY=0.01
     end
 end
 
-function calculate_tac(res::AbstractDict; peak_detect=true, threshold=0.01, polarity=1)
+function calculate_tac(res::AbstractDict, n_strips::Int = 5; peak_detect::Bool = true, threshold = 0.01, polarity = 1)
     time_bins = res["time"]
-    return [last(time_bins) - get_timing(time_bins, res["fast_out$(i)"]*polarity; peak_detect, threshold) for i in 0:4]
+    return [last(time_bins) - get_timing(time_bins, res["fast_out$(i)"]*polarity; peak_detect, threshold) for i in 0:n_strips-1]
 end
 
-function calculate_keV(res; peak_detect = true, threshold = 0.005, polarity = 1)
-    return [get_maximum(res["slow_out$(i)"]*polarity; peak_detect, threshold) for i in 0:4]
+function calculate_keV(res::AbstractDict, n_strips::Int = 5; peak_detect::Bool = true, threshold = 0.005, polarity = 1)
+    return [get_maximum(res["slow_out$(i)"]*polarity; peak_detect, threshold) for i in 0:n_strips - 1]
 end
 
 
@@ -161,14 +172,14 @@ const OUTPUT_NETLIST = """
 
 
 function apply_electronics(data::Matrix{<:Unitful.Charge}, s::Int;
-        show_ngspice_warnings = false, write_to_file = false, dt = 1u"ns", nthreads = 8)
+        show_ngspice_warnings = false, write_to_file = false, dt = 1u"ns")
     
     netlist = join(("* multi_asic_channel",(begin
         inp = 2*i+s+1
         pad = 100
         charge = data[vcat(fill(1,pad), 1:end, fill(end,pad)),inp]
         time = range(zero(dt), length = length(charge), step = dt)
-        current = gradient(charge, time)
+        current = gradient(charge, time) 
         if write_to_file
             # write to file and make sure ngspice reads is as input
             DelimitedFiles.writedlm("current$(i).pwl", hcat(Unitful.ustrip.(u"s", time), Unitful.ustrip.(u"A", current)), ' ')
@@ -189,7 +200,12 @@ function apply_electronics(data::Matrix{<:Unitful.Charge}, s::Int;
 
     # Run ngspice and print output to stdout, to be collected by this
     ngspice_warnings = IOBuffer()
-    raw_output = read(pipeline(`ngspice -b`, stdin = IOBuffer(netlist), stderr = ngspice_warnings), String)
+    raw_output = try 
+        read(pipeline(`ngspice -b`, stdin = IOBuffer(netlist), stderr = ngspice_warnings), String)
+    catch e
+        write(stderr, take!(ngspice_warnings))
+        rethrow(e)
+    end
     show_ngspice_warnings && write(stderr, String(take!(ngspice_warnings)))
 
     # Filter only the lines that look like actual data (start with index)
