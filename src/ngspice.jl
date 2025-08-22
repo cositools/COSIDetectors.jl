@@ -77,30 +77,30 @@ end
 
 # const INPUT_NETLIST = """
 # * multi_asic_channel
-# XC0 input0 fast_out0 slow_out0 channel
+# XC0 input0 fast_out0 slow_out0 preamp_out0 channel
 # AI0 %i([input0]) src0
 # .model src0 filesource(file="current0.pwl" amploffset=[0] amplscale=[1])
 
-# XC1 input1 fast_out1 slow_out1 channel
+# XC1 input1 fast_out1 slow_out1 preamp_out1 channel
 # AI1 %i([input1]) src1
 # .model src1 filesource(file="current1.pwl" amploffset=[0] amplscale=[1])
 
-# XC2 input2 fast_out2 slow_out2 channel
+# XC2 input2 fast_out2 slow_out2 preamp_out2 channel
 # AI2 %i([input2]) src2
 # .model src2 filesource(file="current2.pwl" amploffset=[0] amplscale=[1])
 
-# XC3 input3 fast_out3 slow_out3 channel
+# XC3 input3 fast_out3 slow_out3 preamp_out3 channel
 # AI3 %i([input3]) src3
 # .model src3 filesource(file="current3.pwl" amploffset=[0] amplscale=[1])
 
-# XC4 input4 fast_out4 slow_out4 channel
+# XC4 input4 fast_out4 slow_out4 preamp_out4 channel
 # AI4 %i([input4]) src4
 # .model src4 filesource(file="current4.pwl" amploffset=[0] amplscale=[1])
 # """
 
 
 const CIRCUIT_NETLIST = """
-.subckt channel input fast_out slow_out
+.subckt channel input fast_out slow_out preamp_out
 XP1 input preamp_out PREAMP
 XFS preamp_out fast_out FAST_SHAPER
 RL1 fast_out 0 10k
@@ -185,14 +185,14 @@ function apply_electronics(data::Matrix{<:Unitful.Charge}, s::Int;
                     # write to file and make sure ngspice reads is as input
                     DelimitedFiles.writedlm("current$(i).pwl", hcat(Unitful.ustrip.(u"s", time), Unitful.ustrip.(u"A", current)), ' ')
                     """
-                    XC$(i) input$(i) fast_out$(i) slow_out$(i) channel
+                    XC$(i) input$(i) fast_out$(i) slow_out$(i) preamp_out$(i) channel
                     AI$(i) %i([input$(i)]) src$(i)
                     .model src$(i) filesource(file="current$(i).pwl" amploffset=[0] amplscale=[1])
                     """
                 else
                     # instead of writing this to a file -> pass it directly to ngspice using an IOBuffer
                     """
-                    XC$(i) input$(i) fast_out$(i) slow_out$(i) channel
+                    XC$(i) input$(i) fast_out$(i) slow_out$(i) preamp_out$(i) channel
                     AI$(i) %i(input$(i)) src$(i)
                     .model src$(i) pwlts(x_array=[$(join(float.(Unitful.ustrip.(u"s", time)), " "))] y_array=[$(join(float.(Unitful.ustrip.(u"A", current)), " "))])
                     """
