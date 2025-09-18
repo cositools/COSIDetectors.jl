@@ -4,6 +4,7 @@ authors = ["Felix Hagemann <hagemann@berkeley.edu>"]
 version = "0.1.0"
 
 [deps]
+DSP = "717857b8-e6f2-59f4-9121-6e50c889abd2"
 DelimitedFiles = "8bb1440f-4735-579b-a4ab-409b98df4dab"
 OrderedCollections = "bac558e1-5e72-5ebc-8fee-abe8a469f55d"
 Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
@@ -24,6 +25,7 @@ COSIDetectorsPlotsExt = ["Plots", "RecipesBase"]
 COSIDetectorsSolidStateDetectorsExt = ["SolidStateDetectors"]
 
 [compat]
+DSP = "0.8.4"
 Dates = "1"
 DelimitedFiles = "1.9"
 FileIO = "1"

@@ -1,10 +1,32 @@
 # This file is a part of COSIDetectors.jl, licensed under the MIT License (MIT).
 
 import DelimitedFiles
-import Unitful
+import DSP
 import OrderedCollections
+import Unitful
 
 using Unitful: @u_str
+
+# export this to a function that takes dt ?
+function fast_shaper_filter(dt::Unitful.Time = 1u"ns")
+    fast_num = BigFloat[2.079785407725322e+16, 0.0]
+    fast_den = BigFloat[1.0, 84205806.1938149, 2.70681858934226e+15, 3.23732093306659e+22]
+    return DSP.PolynomialRatio{:z,Float64}(DSP.bilinear(DSP.PolynomialRatio{:s}(fast_num, fast_den), inv(Unitful.ustrip(u"s", dt))))
+    # using ControlSystems
+    # fast_Hd = c2d(tf(fast_num, fast_den), ustrip(u"s", dt), :tustin).matrix[1]
+    # fast_filt_old = PolynomialRatio{:z,Float64}(reverse(fast_Hd.num.coeffs), reverse(fast_Hd.den.coeffs))
+    # @assert fast_filt_old.a ≈ fast_filt.a && fast_filt_old.b ≈ fast_filt
+end
+   
+function slow_shaper_filter(dt::Unitful.Time = 1u"ns")
+    slow_num = BigFloat[1.5538826304640864e26, 0.0]
+    slow_den = BigFloat[1.0, 6.72661570516333e6, 2.0116802898676e13, 3.29137116394819e19, 2.91100975233975e25, 1.1029932849034e31]
+    return DSP.PolynomialRatio{:z,Float64}(DSP.bilinear(DSP.PolynomialRatio{:s}(slow_num, slow_den), inv(ustrip(u"s", dt))))
+    # using ControlSystems
+    # slow_Hd = c2d(tf(slow_num, slow_den), ustrip(u"s", dt), :tustin).matrix[1]
+    # slow_filt_old = PolynomialRatio{:z,Float64}(reverse(slow_Hd.num.coeffs), reverse(slow_Hd.den.coeffs))
+    # @assert slow_filt_old.a ≈ slow_filt.a && slow_filt_old.b ≈ slow_filt.b
+end
 
 function simpson(y::Vector{T}, x::AbstractRange) where {T}
     @assert length(x) == length(y)  || throw(ArgumentError("`x` and `y` length must be equal"))
