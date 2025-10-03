@@ -2,6 +2,7 @@
 
 import DelimitedFiles
 import DSP
+import GenericSchur # to create the filters using BigFloat
 import OrderedCollections
 import Unitful
 
