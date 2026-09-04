@@ -34,13 +34,16 @@ jobs:
           - '1'
         os:
           - ubuntu-latest
-          - macOS-latest
           - windows-latest
         arch:
           - x64
         threads: 
           - 4
         include:
+          - version: '1'
+            os: macOS-latest
+            arch: arm64
+            threads: 4
           - version: '1.10'
             os: ubuntu-latest
             arch: x64
@@ -51,7 +54,7 @@ jobs:
             threads: 4
     steps:
       - uses: actions/checkout@v7
-      - uses: julia-actions/setup-julia@v2
+      - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
@@ -75,7 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: julia-actions/setup-julia@v2
+      - uses: julia-actions/setup-julia@v3
         with:
           version: '1.10'
       - uses: julia-actions/cache@v3
