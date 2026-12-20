@@ -37,14 +37,14 @@ makedocs(
         "LICENSE" => "LICENSE.md",
     ],
     doctest   = ("fixdoctests" in ARGS) ? :fix : true,
-    format    = Documenter.HTML(canonical = "https://fhagemann.github.io/COSIDetectors.jl/stable/", 
+    format    = Documenter.HTML(canonical = "https://cositools.github.io/COSIDetectors.jl/stable/", 
                  prettyurls = !("local" in ARGS), size_threshold = nothing, size_threshold_warn = nothing, example_size_threshold = nothing),
     linkcheck = ("linkcheck" in ARGS),
     warnonly  = ("nonstrict" in ARGS),
 )
 
 deploydocs(
-    repo = "github.com/fhagemann/COSIDetectors.jl.git",
+    repo = "github.com/cositools/COSIDetectors.jl.git",
     devbranch = "main",
     devurl = "main",
     forcepush = true,
